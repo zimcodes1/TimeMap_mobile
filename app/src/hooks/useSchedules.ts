@@ -4,6 +4,7 @@ import { localDB } from '@/lib/storage/db';
 import { Session, SessionStatus } from '@/types';
 import { useAuth } from '@/context/AuthContext';
 import { useState, useCallback, useMemo } from 'react';
+import { syncUpcomingSessionReminders } from '@/services/notificationService';
 
 const ONE_HOUR_MS = 60 * 60 * 1000;
 
@@ -58,6 +59,7 @@ export function useAllSchedules(params: GetSessionsParams = {}) {
       // If cache is fresh and no explicit filter override is requested, serve from SQLite instantly
       if (isFresh && cachedSessions && Object.keys(params).length === 0) {
         setIsOffline(false);
+        syncUpcomingSessionReminders(cachedSessions);
         return cachedSessions;
       }
 
@@ -81,6 +83,7 @@ export function useAllSchedules(params: GetSessionsParams = {}) {
 
         if (Object.keys(params).length === 0 || (params.startDate && params.endDate)) {
           await localDB.saveSessions(liveSessions);
+          syncUpcomingSessionReminders(liveSessions);
         }
         setIsOffline(false);
         return liveSessions;
@@ -118,6 +121,7 @@ export function useAllSchedules(params: GetSessionsParams = {}) {
       }
       if (Object.keys(params).length === 0 || (params.startDate && params.endDate)) {
         await localDB.saveSessions(liveSessions);
+        syncUpcomingSessionReminders(liveSessions);
       }
       setIsOffline(false);
       return query.refetch();

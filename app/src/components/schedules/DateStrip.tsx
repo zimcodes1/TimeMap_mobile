@@ -11,6 +11,8 @@ const MONTH_LABELS = [
   'Jul','Aug','Sep','Oct','Nov','Dec',
 ];
 
+const EXAM_PURPLE = '#7C3AED';
+
 function buildDays(centreDate: Date, range = 14, allowPast = true): Date[] {
   const days: Date[] = [];
   const startOffset = allowPast ? -3 : 0;
@@ -43,6 +45,8 @@ export interface DateStripProps {
   activeDates?: string[];
   /** Allow past dates (true for Class Reps & Lecturers, false for regular students) */
   allowPast?: boolean;
+  /** Purple exam-period theme */
+  isExamPeriod?: boolean;
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -52,7 +56,9 @@ export const DateStrip: React.FC<DateStripProps> = ({
   onDateSelect,
   activeDates = [],
   allowPast = true,
+  isExamPeriod = false,
 }) => {
+  const accentColor = isExamPeriod ? EXAM_PURPLE : colors.primary;
   const today = new Date();
   const days = buildDays(today, 14, allowPast);
   const scrollRef = useRef<ScrollView>(null);
@@ -92,15 +98,15 @@ export const DateStrip: React.FC<DateStripProps> = ({
               onPress={() => onDateSelect(dateStr)}
               style={[
                 styles.pill,
-                isSelected && styles.pillSelected,
-                isToday && !isSelected && styles.pillToday,
+                isSelected && { backgroundColor: accentColor, borderColor: accentColor },
+                isToday && !isSelected && { borderColor: accentColor },
               ]}
             >
               <Text
                 style={[
                   styles.dayLabel,
                   isSelected && styles.textSelected,
-                  isToday && !isSelected && styles.textToday,
+                  isToday && !isSelected && { color: accentColor },
                 ]}
               >
                 {DAY_LABELS[day.getDay()]}
@@ -109,13 +115,19 @@ export const DateStrip: React.FC<DateStripProps> = ({
                 style={[
                   styles.dateNum,
                   isSelected && styles.textSelected,
-                  isToday && !isSelected && styles.textToday,
+                  isToday && !isSelected && { color: accentColor },
                 ]}
               >
                 {day.getDate()}
               </Text>
               {hasSession && (
-                <View style={[styles.dot, isSelected && styles.dotSelected]} />
+                <View
+                  style={[
+                    styles.dot,
+                    { backgroundColor: accentColor },
+                    isSelected && styles.dotSelected,
+                  ]}
+                />
               )}
             </Pressable>
           );
@@ -154,13 +166,6 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     gap: 2,
   },
-  pillSelected: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
-  },
-  pillToday: {
-    borderColor: colors.primary,
-  },
   dayLabel: {
     fontSize: 11,
     fontWeight: '600',
@@ -174,9 +179,6 @@ const styles = StyleSheet.create({
   },
   textSelected: {
     color: '#ffffff',
-  },
-  textToday: {
-    color: colors.primary,
   },
   dot: {
     width: 5,
