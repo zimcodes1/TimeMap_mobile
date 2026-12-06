@@ -127,7 +127,7 @@ export const Button: React.FC<ButtonProps> = ({
 
 const styles = StyleSheet.create({
 	baseContainer: {
-		borderRadius: 30,
+		borderRadius: 16,
 		alignItems: "center",
 		justifyContent: "center",
 		flexDirection: "row",

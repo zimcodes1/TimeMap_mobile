@@ -196,7 +196,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 	 */
 	const logout = async (): Promise<void> => {
 		try {
-			await unregisterForPushNotificationsAsync();
+			await Promise.race([
+				unregisterForPushNotificationsAsync(),
+				new Promise<void>((resolve) => setTimeout(resolve, 3500)),
+			]);
 			await secureStore.clearTokens();
 			await secureStore.clearHasLoggedIn();
 			await localDB.clearUserProfile();

@@ -17,6 +17,7 @@ interface RequestOptions extends RequestInit {
   data?: any;
   params?: Record<string, string | number | boolean | undefined>;
   skipAuth?: boolean;
+  timeoutMs?: number;
 }
 
 let isRefreshing = false;
@@ -79,7 +80,7 @@ export async function apiClient<T = any>(
   endpoint: string,
   options: RequestOptions = {}
 ): Promise<T> {
-  const { params, data, skipAuth, headers: customHeaders, ...restOptions } = options;
+  const { params, data, skipAuth, timeoutMs, headers: customHeaders, ...restOptions } = options;
   if (data && !restOptions.body) {
     restOptions.body = JSON.stringify(data);
   }
@@ -115,15 +116,25 @@ export async function apiClient<T = any>(
   }
 
   let response: Response;
+  const effectiveTimeout = timeoutMs ?? API_CONFIG.TIMEOUT_MS;
+  const controller = new AbortController();
+  const timeoutId = effectiveTimeout > 0 ? setTimeout(() => controller.abort(), effectiveTimeout) : null;
   try {
     response = await fetch(url, {
       ...restOptions,
       headers,
+      signal: restOptions.signal ?? controller.signal,
     });
     console.log(`[apiClient] ${response.status} ${method} ${url}`);
   } catch (netError: any) {
+    if (netError?.name === 'AbortError') {
+      console.warn(`[apiClient] Request timed out (${effectiveTimeout}ms) for ${method} ${url}`);
+      throw new ApiError(408, 'Request timed out. Please check your connection.', netError);
+    }
     console.error(`[apiClient] Network request failed for ${method} ${url}:`, netError?.message || netError);
     throw new ApiError(0, 'Network request failed. Please check your connection.', netError);
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
   }
 
   // Handle 401 Unauthorized token refresh retry logic

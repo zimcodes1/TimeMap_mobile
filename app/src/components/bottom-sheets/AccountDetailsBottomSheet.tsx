@@ -35,7 +35,9 @@ export const AccountDetailsBottomSheet: React.FC<AccountDetailsBottomSheetProps>
     profile.role === 'class_rep'
       ? 'Class Representative'
       : profile.role === 'lecturer'
-      ? 'Lecturer'
+      ? profile.isExamOfficer
+        ? 'Lecturer (Exam Officer)'
+        : 'Lecturer'
       : profile.role === 'admin'
       ? 'Admin'
       : 'Student';

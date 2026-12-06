@@ -104,7 +104,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
 								variant="primary"
 								size="md"
 								onPress={onLoginPress}
-								style={{ borderRadius: 30 }}
+								style={{ borderRadius: 16 }}
 								rightIcon={
 									<ArrowRight size={18} color={colors.primaryForeground} />
 								}

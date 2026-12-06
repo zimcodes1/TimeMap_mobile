@@ -146,11 +146,12 @@ export async function unregisterForPushNotificationsAsync(): Promise<void> {
     const cachedToken = await secureStore.getPushToken();
     if (cachedToken) {
       await notificationsAPI.deactivateDeviceToken(cachedToken);
-      await secureStore.clearPushToken();
       console.log('[NotificationService] Device token deactivated.');
     }
   } catch (err) {
     console.warn('[NotificationService] Unregister error:', err);
+  } finally {
+    await secureStore.clearPushToken().catch(() => {});
   }
 }
 

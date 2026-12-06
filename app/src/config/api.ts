@@ -21,6 +21,6 @@ function getApiBaseUrl(): string {
 
 export const API_CONFIG = {
   BASE_URL: getApiBaseUrl(),
-  TIMEOUT_MS: 15000,
+  TIMEOUT_MS: 50000,
   TOKEN_REFRESH_THRESHOLD_DAYS: 7,
 };

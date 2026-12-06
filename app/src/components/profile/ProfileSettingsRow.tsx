@@ -85,7 +85,7 @@ const styles = StyleSheet.create({
 	iconBox: {
 		width: 38,
 		height: 38,
-		borderRadius: 11,
+		borderRadius: 50,
 		backgroundColor: colors.surfaceRaised,
 		alignItems: "center",
 		justifyContent: "center",

@@ -204,7 +204,7 @@ export const schedulesAPI = {
    */
   async getSessions(params: GetSessionsParams = {}): Promise<Session[]> {
     try {
-      const queryParams: Record<string, string> = {};
+      const queryParams: Record<string, string> = { mine: 'true' };
       if (params.date) queryParams['session_date'] = params.date;
       if (params.startDate) queryParams['start_date'] = params.startDate;
       if (params.endDate) queryParams['end_date'] = params.endDate;

@@ -431,7 +431,7 @@ const styles = StyleSheet.create({
 		paddingBottom: 14,
 	},
 	greeting: {
-		fontSize: 22,
+		fontSize: 18,
 		fontWeight: "700",
 		color: colors.textMain,
 		marginBottom: 2,
@@ -470,9 +470,6 @@ const styles = StyleSheet.create({
 		width: 40,
 		height: 40,
 		borderRadius: 12,
-		backgroundColor: colors.surfaceRaised,
-		borderWidth: 1,
-		borderColor: colors.border,
 		alignItems: "center",
 		justifyContent: "center",
 		position: "relative",

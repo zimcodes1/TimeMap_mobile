@@ -25,6 +25,10 @@ export interface BackendProfile {
   program_code?: string;
   level?: number | string;
   is_class_rep?: boolean;
+  is_lecturer?: boolean;
+  is_exam_officer?: boolean;
+  lecturer_department_name?: string;
+  scope_name?: string;
   email: string;
 }
 
@@ -96,6 +100,7 @@ export function mapBackendToUserProfile(
   requiresPasswordResetOverride?: boolean
 ): UserProfile {
   const isClassRep = profile.is_class_rep ?? (user.role === 'class_rep');
+  const isDualRoleLecturer = user.role === 'admin' && Boolean(profile.is_lecturer);
   const levelStr = profile.level ? `${profile.level}L` : undefined;
   const programStr = profile.program_name ?? (typeof profile.program === 'string' ? profile.program : undefined);
 
@@ -105,9 +110,11 @@ export function mapBackendToUserProfile(
     matricNumber: profile.matric_number,
     staffId: profile.staff_id,
     email: profile.email,
-    role: isClassRep ? 'class_rep' : user.role,
+    role: isClassRep ? 'class_rep' : isDualRoleLecturer ? 'lecturer' : user.role,
     isClassRep: Boolean(isClassRep),
-    department: String(profile.department),
+    isExamOfficer: Boolean(profile.is_exam_officer),
+    isDualRoleAdmin: isDualRoleLecturer,
+    department: String(profile.lecturer_department_name || profile.department || profile.scope_name || ''),
     program: programStr,
     level: levelStr,
     requiresPasswordReset: requiresPasswordResetOverride ?? user.requires_password_reset,

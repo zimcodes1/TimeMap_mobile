@@ -311,9 +311,6 @@ const styles = StyleSheet.create({
 		width: 38,
 		height: 38,
 		borderRadius: 10,
-		backgroundColor: colors.surfaceRaised,
-		borderWidth: 1,
-		borderColor: colors.border,
 		alignItems: "center",
 		justifyContent: "center",
 	},
@@ -321,7 +318,7 @@ const styles = StyleSheet.create({
 		flex: 1,
 	},
 	title: {
-		fontSize: 22,
+		fontSize: 18,
 		fontWeight: "700",
 		color: colors.textMain,
 	},

@@ -234,7 +234,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 					<View style={styles.footer}>
 						{activeTab === "student" ? (
 							<View style={styles.footerRow}>
-								<Text style={styles.footerText}>{"Don't have an account? "}</Text>
+								<Text style={styles.footerText}>
+									{"Don't have an account? "}
+								</Text>
 								<Pressable onPress={onNavigateToRegister} hitSlop={8}>
 									<Text style={styles.contactText}>Create account</Text>
 								</Pressable>
@@ -314,7 +316,7 @@ const styles = StyleSheet.create({
 	tabContainer: {
 		flexDirection: "row",
 		backgroundColor: colors.surface,
-		borderRadius: 12,
+		borderRadius: 18,
 		padding: 4,
 		marginBottom: 24,
 		borderWidth: 1,
@@ -326,7 +328,7 @@ const styles = StyleSheet.create({
 		alignItems: "center",
 		justifyContent: "center",
 		paddingVertical: 10,
-		borderRadius: 8,
+		borderRadius: 15,
 	},
 	activeTabButton: {
 		backgroundColor: colors.primary,
