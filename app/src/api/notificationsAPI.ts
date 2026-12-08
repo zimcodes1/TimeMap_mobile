@@ -97,6 +97,7 @@ export const notificationsAPI = {
       await apiClient('/notifications/devices/deactivate/', {
         method: 'POST',
         body: JSON.stringify({ fcm_token: fcmToken }),
+        timeoutMs: 4000,
       });
     } catch (error) {
       console.warn('[notificationsAPI] Device deactivation error:', error);

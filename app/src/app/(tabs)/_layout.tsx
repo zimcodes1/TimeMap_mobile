@@ -12,6 +12,9 @@ import { colors } from '@/theme/colors';
 import { Text } from '@/components/common/Text';
 import { useAuth } from '@/context/AuthContext';
 import { useReportsBadgeCount } from '@/hooks/useReports';
+import { useActiveSemester } from '@/hooks/useAcademicSessions';
+
+const EXAM_PURPLE = '#7C3AED';
 
 // ─── Custom tab badge (notification count) ────────────────────────────────────
 
@@ -30,18 +33,22 @@ interface TabIconProps {
   Icon: React.ElementType;
   focused: boolean;
   badge?: number;
+  accentColor?: string;
 }
 
-const TabIcon: React.FC<TabIconProps> = ({ Icon, focused, badge }) => (
-  <View style={styles.iconWrapper}>
-    <Icon
-      size={22}
-      color={focused ? colors.primary : colors.textSubtle}
-      strokeWidth={focused ? 2.2 : 1.8}
-    />
-    {badge ? <TabBadge count={badge} /> : null}
-  </View>
-);
+const TabIcon: React.FC<TabIconProps> = ({ Icon, focused, badge, accentColor }) => {
+  const activeColor = accentColor ?? colors.primary;
+  return (
+    <View style={styles.iconWrapper}>
+      <Icon
+        size={22}
+        color={focused ? activeColor : colors.textSubtle}
+        strokeWidth={focused ? 2.2 : 1.8}
+      />
+      {badge ? <TabBadge count={badge} /> : null}
+    </View>
+  );
+};
 
 // ─── Layout ───────────────────────────────────────────────────────────────────
 
@@ -49,6 +56,16 @@ export default function TabsLayout() {
   const { user } = useAuth();
   const canAccessReports = Boolean(user?.isClassRep || user?.role === 'class_rep' || user?.role === 'lecturer');
   const reportsBadgeCount = useReportsBadgeCount();
+  const { activeSemester } = useActiveSemester();
+
+  const isExamPeriod = React.useMemo(() => {
+    if (!activeSemester?.examStartDate || !activeSemester?.examEndDate) return false;
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    return today >= activeSemester.examStartDate && today <= activeSemester.examEndDate;
+  }, [activeSemester]);
+
+  const todayAccent = isExamPeriod ? EXAM_PURPLE : colors.primary;
 
   return (
     <Tabs
@@ -65,8 +82,9 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: 'Today',
+          tabBarActiveTintColor: todayAccent,
           tabBarIcon: ({ focused }) => (
-            <TabIcon Icon={CalendarDays} focused={focused} />
+            <TabIcon Icon={CalendarDays} focused={focused} accentColor={todayAccent} />
           ),
         }}
       />
@@ -119,9 +137,7 @@ export default function TabsLayout() {
 
 const styles = StyleSheet.create({
   tabBar: {
-    backgroundColor: colors.surface,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
+    backgroundColor: colors.background,
     height: 62,
     paddingBottom: 10,
     paddingTop: 8,

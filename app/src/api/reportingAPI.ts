@@ -98,6 +98,7 @@ export const reportingAPI = {
     try {
       const rawList = await apiClient<any[]>('/reporting/reports/', {
         method: 'GET',
+        params: { mine: 'true' },
       });
       if (Array.isArray(rawList)) {
         return rawList.map(mapBackendToReport);

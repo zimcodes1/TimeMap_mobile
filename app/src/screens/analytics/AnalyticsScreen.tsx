@@ -348,7 +348,7 @@ const styles = StyleSheet.create({
 		paddingBottom: 12,
 	},
 	title: {
-		fontSize: 24,
+		fontSize: 18,
 		fontWeight: "700",
 		color: colors.textMain,
 	},

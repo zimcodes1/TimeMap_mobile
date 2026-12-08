@@ -1,12 +1,12 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
 	View,
 	StyleSheet,
 	Image,
 	Pressable,
-	KeyboardAvoidingView,
-	Platform,
 	ScrollView,
+	Animated,
+	Easing,
 } from "react-native";
 import { Control } from "react-hook-form";
 import {
@@ -23,6 +23,9 @@ import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { FormField } from "@/components/ui/FormField";
 import { LoginSchema } from "@/lib/validation/auth";
+import { AuthBackground } from "@/components/auth/AuthBackground";
+import { AuthBottomSheet } from "@/components/auth/AuthBottomSheet";
+import { AuthFloat } from "@/components/auth/AuthFloat";
 
 export type LoginRoleTab = "staff" | "student";
 
@@ -48,232 +51,234 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 	onNavigateBack,
 }) => {
 	const [showPassword, setShowPassword] = useState(false);
+	const [tabBarWidth, setTabBarWidth] = useState(0);
+
+	// Exact pill width: (containerWidth - 2px border - 8px horizontal padding) / 2
+	const tabPillWidth = tabBarWidth > 10 ? (tabBarWidth - 10) / 2 : 0;
+
+	// Animated pill that slides between the student / staff tabs
+	const tabPillX = useRef(new Animated.Value(0)).current;
+	useEffect(() => {
+		if (tabPillWidth <= 0) return;
+		Animated.timing(tabPillX, {
+			toValue: activeTab === "student" ? 0 : tabPillWidth,
+			duration: 280,
+			easing: Easing.out(Easing.cubic),
+			useNativeDriver: true,
+		}).start();
+	}, [activeTab, tabPillWidth, tabPillX]);
+
+	const isStudent = activeTab === "student";
 
 	return (
-		<KeyboardAvoidingView
-			style={styles.keyboardContainer}
-			behavior={Platform.OS === "ios" ? "padding" : "height"}
-			keyboardVerticalOffset={Platform.OS === "ios" ? 24 : 0}
-		>
-			<ScrollView
-				contentContainerStyle={styles.scrollContent}
-				keyboardShouldPersistTaps="handled"
-				automaticallyAdjustKeyboardInsets={true}
-				showsVerticalScrollIndicator={false}
-			>
-				<View style={styles.container}>
-					{/* Top Back Navigation if handler provided */}
-					{onNavigateBack && (
-						<Pressable
-							style={styles.backButton}
-							onPress={onNavigateBack}
-							hitSlop={12}
-						>
-							<ArrowLeft size={20} color={colors.textMain} />
-							<Text style={styles.backText}>Back</Text>
-						</Pressable>
-					)}
+		<View style={styles.root}>
+			<AuthBackground />
 
-					{/* Top Brand Logo & App Name */}
-					<View style={styles.brandRow}>
-						<Image
-							source={require("../../../assets/images/logo.png")}
-							style={styles.logo}
-							resizeMode="contain"
-						/>
-						<Text style={styles.brandName}>NSUK TimeMap</Text>
-					</View>
-
-					{/* Header */}
-					<View style={styles.header}>
-						<Text style={styles.title}>Welcome back</Text>
-						<Text style={styles.subtitle}>
-							{activeTab === "student"
-								? "Sign in to access your student timetable"
-								: "Sign in to your staff management account"}
-						</Text>
-					</View>
-
-					{/* Tab Selector */}
-					<View style={styles.tabContainer}>
-						<Pressable
-							style={[
-								styles.tabButton,
-								activeTab === "student" && styles.activeTabButton,
-							]}
-							onPress={() => onTabChange("student")}
-						>
-							<GraduationCap
-								size={17}
-								color={
-									activeTab === "student"
-										? colors.primaryForeground
-										: colors.textMuted
-								}
-								style={styles.tabIcon}
-							/>
-							<Text
-								style={[
-									styles.tabText,
-									activeTab === "student" && styles.activeTabText,
-								]}
+			<AuthBottomSheet visible={true}>
+				<ScrollView
+					style={styles.scroll}
+					contentContainerStyle={styles.scrollContent}
+					keyboardShouldPersistTaps="handled"
+					showsVerticalScrollIndicator={false}
+				>
+						{/* Top back navigation */}
+						{onNavigateBack && (
+							<Pressable
+								style={styles.backButton}
+								onPress={onNavigateBack}
+								hitSlop={12}
 							>
-								Student Login
-							</Text>
-						</Pressable>
+								<ArrowLeft size={20} color={colors.textMain} />
+								<Text style={styles.backText}>Back</Text>
+							</Pressable>
+						)}
 
-						<Pressable
-							style={[
-								styles.tabButton,
-								activeTab === "staff" && styles.activeTabButton,
-							]}
-							onPress={() => onTabChange("staff")}
+						{/* Header */}
+						<View style={styles.header}>
+							<Text style={styles.title}>Welcome back</Text>
+							<Text style={styles.subtitle}>
+								{isStudent
+									? "Sign in to access your student timetable"
+									: "Sign in to your lecturer account"}
+							</Text>
+						</View>
+
+						{/* Tab switcher with sliding active pill */}
+						<View
+							style={styles.tabContainer}
+							onLayout={(e) => setTabBarWidth(e.nativeEvent.layout.width)}
 						>
-							<Briefcase
-								size={16}
-								color={
-									activeTab === "staff"
-										? colors.primaryForeground
-										: colors.textMuted
-								}
-								style={styles.tabIcon}
-							/>
-							<Text
-								style={[
-									styles.tabText,
-									activeTab === "staff" && styles.activeTabText,
-								]}
-							>
-								Staff Login
-							</Text>
-						</Pressable>
-					</View>
-
-					{/* Form Fields */}
-					<View style={styles.form}>
-						<FormField<LoginSchema>
-							name="id"
-							control={control}
-							render={({ value, onChange, onBlur, error }) => (
-								<Input
-									label={activeTab === "student" ? "Matric Number" : "Staff ID"}
-									placeholder={
-										activeTab === "student"
-											? "e.g. FT24DAT0001"
-											: "e.g. STAFF0002"
-									}
-									value={value}
-									onChangeText={onChange}
-									onBlur={onBlur}
-									error={error}
-									leftIcon={
-										activeTab === "student" ? (
-											<GraduationCap size={18} color={colors.textSubtle} />
-										) : (
-											<Briefcase size={18} color={colors.textSubtle} />
-										)
-									}
-									autoCapitalize={
-										activeTab === "student" ? "characters" : "none"
-									}
+							{tabPillWidth > 0 && (
+								<Animated.View
+									style={[
+										styles.tabPill,
+										{
+											width: tabPillWidth,
+											transform: [{ translateX: tabPillX }],
+										},
+									]}
 								/>
 							)}
-						/>
-
-						<FormField<LoginSchema>
-							name="password"
-							control={control}
-							render={({ value, onChange, onBlur, error }) => (
-								<Input
-									label="Password"
-									placeholder="••••••••"
-									secureTextEntry={!showPassword}
-									value={value}
-									onChangeText={onChange}
-									onBlur={onBlur}
-									error={error}
-									leftIcon={<Lock size={18} color={colors.textSubtle} />}
-									rightIcon={
-										<Pressable
-											onPress={() => setShowPassword((prev) => !prev)}
-											hitSlop={8}
-										>
-											{showPassword ? (
-												<EyeOff size={18} color={colors.textMuted} />
-											) : (
-												<Eye size={18} color={colors.textMuted} />
-											)}
-										</Pressable>
+							<Pressable
+								style={styles.tabButton}
+								onPress={() => onTabChange("student")}
+							>
+								<GraduationCap
+									size={17}
+									color={
+										isStudent ? colors.primaryForeground : colors.textMuted
 									}
-									autoCapitalize="none"
+									style={styles.tabIcon}
 								/>
-							)}
-						/>
-
-						{/* Forgot Password Link */}
-						<View style={styles.forgotRow}>
-							<Pressable onPress={onNavigateToForgotPassword} hitSlop={8}>
-								<Text style={styles.forgotText}>Forgot password?</Text>
+								<Text
+									style={[styles.tabText, isStudent && styles.activeTabText]}
+								>
+									Student
+								</Text>
+							</Pressable>
+							<Pressable
+								style={styles.tabButton}
+								onPress={() => onTabChange("staff")}
+							>
+								<Briefcase
+									size={16}
+									color={
+										!isStudent ? colors.primaryForeground : colors.textMuted
+									}
+									style={styles.tabIcon}
+								/>
+								<Text
+									style={[styles.tabText, !isStudent && styles.activeTabText]}
+								>
+									Staff
+								</Text>
 							</Pressable>
 						</View>
 
-						{/* Submit Button */}
-						<View style={styles.submitContainer}>
-							<Button
-								variant="primary"
-								size="lg"
-								isLoading={isLoading}
-								onPress={onSubmit}
-							>
-								Sign in
-							</Button>
-						</View>
-					</View>
+						{/* Form fields */}
+						<View style={styles.form}>
+							<AuthFloat delay={180} range={20}>
+								<FormField<LoginSchema>
+									name="id"
+									control={control}
+									render={({ value, onChange, onBlur, error }) => (
+										<Input
+											label={isStudent ? "Matric Number" : "Staff ID"}
+											placeholder={
+												isStudent ? "e.g. FT24DAT0001" : "e.g. STAFF0002"
+											}
+											value={value}
+											onChangeText={onChange}
+											onBlur={onBlur}
+											error={error}
+											leftIcon={
+												isStudent ? (
+													<GraduationCap size={18} color={colors.textSubtle} />
+												) : (
+													<Briefcase size={18} color={colors.textSubtle} />
+												)
+											}
+											autoCapitalize={isStudent ? "characters" : "none"}
+										/>
+									)}
+								/>
+							</AuthFloat>
 
-					{/* Footer */}
-					<View style={styles.footer}>
-						{activeTab === "student" ? (
-							<View style={styles.footerRow}>
-								<Text style={styles.footerText}>{"Don't have an account? "}</Text>
-								<Pressable onPress={onNavigateToRegister} hitSlop={8}>
-									<Text style={styles.contactText}>Create account</Text>
+							<AuthFloat delay={280} range={20}>
+								<FormField<LoginSchema>
+									name="password"
+									control={control}
+									render={({ value, onChange, onBlur, error }) => (
+										<Input
+											label="Password"
+											placeholder="••••••••"
+											secureTextEntry={!showPassword}
+											value={value}
+											onChangeText={onChange}
+											onBlur={onBlur}
+											error={error}
+											leftIcon={<Lock size={18} color={colors.textSubtle} />}
+											rightIcon={
+												<Pressable
+													onPress={() => setShowPassword((prev) => !prev)}
+													hitSlop={8}
+												>
+													{showPassword ? (
+														<EyeOff size={18} color={colors.textMuted} />
+													) : (
+														<Eye size={18} color={colors.textMuted} />
+													)}
+												</Pressable>
+											}
+											autoCapitalize="none"
+										/>
+									)}
+								/>
+							</AuthFloat>
+
+							{/* Forgot Password Link */}
+							<View style={styles.forgotRow}>
+								<Pressable onPress={onNavigateToForgotPassword} hitSlop={8}>
+									<Text style={styles.forgotText}>Forgot password?</Text>
 								</Pressable>
 							</View>
-						) : (
-							<Text style={styles.footerText}>
-								{"Don't have an account? "}
-								<Text style={styles.contactText}>
-									Contact your administrator
+
+							{/* Submit Button */}
+							<View style={styles.submitContainer}>
+								<AuthFloat delay={360} range={16}>
+									<Button
+										variant="primary"
+										size="lg"
+										isLoading={isLoading}
+										onPress={onSubmit}
+									>
+										Sign in
+									</Button>
+								</AuthFloat>
+							</View>
+						</View>
+
+						{/* Footer */}
+						<View style={styles.footer}>
+							{isStudent ? (
+								<View style={styles.footerRow}>
+									<Text style={styles.footerText}>
+										{"Don't have an account? "}
+									</Text>
+									<Pressable onPress={onNavigateToRegister} hitSlop={8}>
+										<Text style={styles.contactText}>Create account</Text>
+									</Pressable>
+								</View>
+							) : (
+								<Text style={styles.footerText}>
+									{"Don't have an account? "}
+									<Text style={styles.contactText}>Contact admin</Text>
 								</Text>
-							</Text>
-						)}
-					</View>
-				</View>
-			</ScrollView>
-		</KeyboardAvoidingView>
+							)}
+						</View>
+					</ScrollView>
+			</AuthBottomSheet>
+		</View>
 	);
 };
 
 const styles = StyleSheet.create({
-	keyboardContainer: {
+	root: {
 		flex: 1,
-		backgroundColor: colors.background,
+		backgroundColor: colors.primary,
+	},
+	scroll: {
+		flexShrink: 1,
 	},
 	scrollContent: {
-		flexGrow: 1,
-		paddingHorizontal: 24,
+		paddingHorizontal: 10,
 		paddingTop: 24,
-		paddingBottom: 140,
-	},
-	container: {
-		width: "100%",
-		maxWidth: 400,
-		alignSelf: "center",
+		paddingBottom: 16,
 	},
 	backButton: {
 		flexDirection: "row",
 		alignItems: "center",
-		marginBottom: 20,
+		marginBottom: 16,
 		paddingVertical: 6,
 		alignSelf: "flex-start",
 	},
@@ -286,7 +291,7 @@ const styles = StyleSheet.create({
 	brandRow: {
 		flexDirection: "row",
 		alignItems: "center",
-		marginBottom: 28,
+		marginBottom: 22,
 	},
 	logo: {
 		width: 28,
@@ -302,7 +307,7 @@ const styles = StyleSheet.create({
 		marginBottom: 20,
 	},
 	title: {
-		fontSize: 26,
+		fontSize: 20,
 		fontWeight: "700",
 		color: colors.textMain,
 		marginBottom: 4,
@@ -314,11 +319,20 @@ const styles = StyleSheet.create({
 	tabContainer: {
 		flexDirection: "row",
 		backgroundColor: colors.surface,
-		borderRadius: 12,
+		borderRadius: 18,
 		padding: 4,
 		marginBottom: 24,
 		borderWidth: 1,
 		borderColor: colors.border,
+		width: "100%",
+	},
+	tabPill: {
+		position: "absolute",
+		top: 4,
+		bottom: 4,
+		left: 4,
+		backgroundColor: colors.primary,
+		borderRadius: 14,
 	},
 	tabButton: {
 		flex: 1,
@@ -326,10 +340,7 @@ const styles = StyleSheet.create({
 		alignItems: "center",
 		justifyContent: "center",
 		paddingVertical: 10,
-		borderRadius: 8,
-	},
-	activeTabButton: {
-		backgroundColor: colors.primary,
+		borderRadius: 15,
 	},
 	tabIcon: {
 		marginRight: 6,
@@ -375,6 +386,6 @@ const styles = StyleSheet.create({
 	},
 	contactText: {
 		color: colors.primary,
-		fontWeight: "600",
+		fontSize: 13,
 	},
 });

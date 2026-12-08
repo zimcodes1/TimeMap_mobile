@@ -3,10 +3,9 @@ import {
 	View,
 	StyleSheet,
 	Pressable,
-	KeyboardAvoidingView,
-	Platform,
 	ScrollView,
 	ActivityIndicator,
+	Animated,
 } from "react-native";
 import { Control, FieldErrors } from "react-hook-form";
 import {
@@ -39,6 +38,9 @@ import {
 	SelectOptionBottomSheet,
 	SelectOptionItem,
 } from "@/components/bottom-sheets/SelectOptionBottomSheet";
+import { AuthBackground } from "@/components/auth/AuthBackground";
+import { AuthBottomSheet } from "@/components/auth/AuthBottomSheet";
+import { AuthFloat } from "@/components/auth/AuthFloat";
 
 export interface StudentRegisterScreenProps {
 	control: Control<StudentRegisterSchema>;
@@ -176,430 +178,477 @@ export const StudentRegisterScreen: React.FC<StudentRegisterScreenProps> = ({
 	);
 
 	return (
-		<KeyboardAvoidingView
-			style={styles.keyboardContainer}
-			behavior={Platform.OS === "ios" ? "padding" : "height"}
-			keyboardVerticalOffset={Platform.OS === "ios" ? 24 : 0}
-		>
-			<ScrollView
-				contentContainerStyle={styles.scrollContent}
-				keyboardShouldPersistTaps="handled"
-				automaticallyAdjustKeyboardInsets={true}
-				showsVerticalScrollIndicator={false}
-			>
-				<View style={styles.container}>
-					{/* Top Back Navigation & Title */}
-					<Pressable
-						style={styles.backButton}
-						onPress={onNavigateBack}
-						hitSlop={12}
-					>
-						<ArrowLeft size={20} color={colors.textMain} />
-						<Text style={styles.backText}>Back to login</Text>
-					</Pressable>
+		<View style={styles.root}>
+			<AuthBackground />
 
-					<View style={styles.header}>
-						<Text style={styles.title}>Create Student Account</Text>
-						<Text style={styles.subtitle}>
-							Sign up with your matric number and program details to access your
-							lecture schedules.
-						</Text>
-					</View>
+			<AuthBottomSheet visible={true}>
+				<ScrollView
+					style={styles.scroll}
+					contentContainerStyle={styles.scrollContent}
+					keyboardShouldPersistTaps="handled"
+					showsVerticalScrollIndicator={false}
+				>
+						{/* Top Back Navigation & Title */}
+						<Pressable
+							style={styles.backButton}
+							onPress={onNavigateBack}
+							hitSlop={12}
+						>
+							<ArrowLeft size={20} color={colors.textMain} />
+							<Text style={styles.backText}>Back to login</Text>
+						</Pressable>
 
-					{isFetchingOptions ? (
-						<View style={styles.loadingContainer}>
-							<ActivityIndicator size="large" color={colors.primary} />
-							<Text style={styles.loadingText}>
-								Loading faculty & department options...
+						<View style={styles.header}>
+							<Text style={styles.title}>Create Student Account</Text>
+							<Text style={styles.subtitle}>
+								Sign up with your matric number and program details to access your
+								lecture schedules.
 							</Text>
 						</View>
-					) : isOptionsError && faculties.length === 0 ? (
-						<View style={styles.errorContainer}>
-							<AlertCircle size={32} color={colors.danger} />
-							<Text style={styles.errorTitle}>
-								Unable to Load Academic Options
-							</Text>
-							<Text style={styles.errorSubtitle}>
-								{optionsErrorMessage ||
-									"Could not connect to the backend server. Please verify your network."}
-							</Text>
-							{onRetryFetchOptions && (
-								<Pressable
-									style={styles.retryButton}
-									onPress={onRetryFetchOptions}
-								>
-									<RefreshCw
-										size={16}
-										color={colors.primaryForeground}
-										style={styles.retryIcon}
-									/>
-									<Text style={styles.retryText}>Retry Connection</Text>
-								</Pressable>
-							)}
-						</View>
-					) : (
-						<View style={styles.form}>
-							{/* Section: Personal Info */}
-							<Text style={styles.sectionHeader}>Personal Information</Text>
 
-							<FormField<StudentRegisterSchema>
-								name="fullName"
-								control={control}
-								render={({ value, onChange, onBlur, error }) => (
-									<Input
-										label="Full Name"
-										placeholder="e.g. John Doe"
-										value={value}
-										onChangeText={onChange}
-										onBlur={onBlur}
-										error={error}
-										leftIcon={<User size={18} color={colors.textSubtle} />}
-										autoCapitalize="words"
-									/>
-								)}
-							/>
-
-							<FormField<StudentRegisterSchema>
-								name="matricNumber"
-								control={control}
-								render={({ value, onChange, onBlur, error }) => (
-									<Input
-										label="Matric Number"
-										placeholder="e.g. FT24SLT0002"
-										value={value}
-										onChangeText={onChange}
-										onBlur={onBlur}
-										error={error}
-										leftIcon={
-											<GraduationCap size={18} color={colors.textSubtle} />
-										}
-										autoCapitalize="characters"
-									/>
-								)}
-							/>
-
-							<FormField<StudentRegisterSchema>
-								name="email"
-								control={control}
-								render={({ value, onChange, onBlur, error }) => (
-									<Input
-										label="Email Address"
-										placeholder="e.g. student@nsuk.edu.ng"
-										value={value}
-										onChangeText={onChange}
-										onBlur={onBlur}
-										error={error}
-										leftIcon={<Mail size={18} color={colors.textSubtle} />}
-										keyboardType="email-address"
-										autoCapitalize="none"
-									/>
-								)}
-							/>
-
-							{/* Section: Academic Details */}
-							<Text style={styles.sectionHeader}>Academic Details</Text>
-
-							{/* School Selector */}
-							{schools.length > 0 && (
-								<View style={styles.selectorWrapper}>
-									<Text style={styles.selectorLabel}>School / Institute</Text>
-									<Pressable
-										style={[
-											styles.selectorButton,
-											Boolean(errors.schoolId) && styles.selectorButtonError,
-										]}
-										onPress={() => setSchoolSheetVisible(true)}
-									>
-										<View style={styles.selectorLeft}>
-											<Landmark
-												size={18}
-												color={colors.textSubtle}
-												style={styles.selectorIcon}
-											/>
-											<Text
-												style={[
-													styles.selectorValue,
-													!selectedSchool && styles.selectorPlaceholder,
-												]}
-												numberOfLines={1}
-											>
-												{selectedSchool
-													? selectedSchool.name
-													: "Select School / Institute"}
-											</Text>
-										</View>
-										<ChevronDown size={18} color={colors.textMuted} />
-									</Pressable>
-									{errors.schoolId?.message ? (
-										<Text style={styles.fieldErrorText}>
-											{errors.schoolId.message}
-										</Text>
-									) : null}
-								</View>
-							)}
-
-							{/* Faculty Selector */}
-							<View style={styles.selectorWrapper}>
-								<Text style={styles.selectorLabel}>Faculty</Text>
-								<Pressable
-									style={[
-										styles.selectorButton,
-										schools.length > 0 &&
-											!selectedSchoolId &&
-											styles.selectorButtonDisabled,
-										Boolean(errors.facultyId) && styles.selectorButtonError,
-									]}
-									onPress={() => {
-										if (schools.length === 0 || selectedSchoolId) {
-											setFacultySheetVisible(true);
-										}
-									}}
-									disabled={schools.length > 0 && !selectedSchoolId}
-								>
-									<View style={styles.selectorLeft}>
-										<Building2
-											size={18}
-											color={colors.textSubtle}
-											style={styles.selectorIcon}
-										/>
-										<Text
-											style={[
-												styles.selectorValue,
-												!selectedFaculty && styles.selectorPlaceholder,
-											]}
-											numberOfLines={1}
-										>
-											{schools.length > 0 && !selectedSchoolId
-												? "Select School / Institute first"
-												: selectedFaculty
-													? selectedFaculty.name
-													: "Select Faculty"}
-										</Text>
-									</View>
-									<ChevronDown size={18} color={colors.textMuted} />
-								</Pressable>
-								{errors.facultyId?.message ? (
-									<Text style={styles.fieldErrorText}>
-										{errors.facultyId.message}
-									</Text>
-								) : null}
-							</View>
-
-							{/* Department Selector */}
-							<View style={styles.selectorWrapper}>
-								<Text style={styles.selectorLabel}>Department</Text>
-								<Pressable
-									style={[
-										styles.selectorButton,
-										!selectedFacultyId && styles.selectorButtonDisabled,
-										Boolean(errors.departmentId) && styles.selectorButtonError,
-									]}
-									onPress={() => {
-										if (selectedFacultyId) setDeptSheetVisible(true);
-									}}
-									disabled={!selectedFacultyId}
-								>
-									<View style={styles.selectorLeft}>
-										<Building2
-											size={18}
-											color={colors.textSubtle}
-											style={styles.selectorIcon}
-										/>
-										<Text
-											style={[
-												styles.selectorValue,
-												!selectedDept && styles.selectorPlaceholder,
-											]}
-											numberOfLines={1}
-										>
-											{!selectedFacultyId
-												? "Select Faculty first"
-												: selectedDept
-													? selectedDept.name
-													: "Select Department"}
-										</Text>
-									</View>
-									<ChevronDown size={18} color={colors.textMuted} />
-								</Pressable>
-								{errors.departmentId?.message ? (
-									<Text style={styles.fieldErrorText}>
-										{errors.departmentId.message}
-									</Text>
-								) : null}
-							</View>
-
-							{/* Program Selector */}
-							<View style={styles.selectorWrapper}>
-								<Text style={styles.selectorLabel}>Program</Text>
-								<Pressable
-									style={[
-										styles.selectorButton,
-										!selectedDepartmentId && styles.selectorButtonDisabled,
-										Boolean(errors.programId) && styles.selectorButtonError,
-									]}
-									onPress={() => {
-										if (selectedDepartmentId) setProgSheetVisible(true);
-									}}
-									disabled={!selectedDepartmentId}
-								>
-									<View style={styles.selectorLeft}>
-										<BookOpen
-											size={18}
-											color={colors.textSubtle}
-											style={styles.selectorIcon}
-										/>
-										<Text
-											style={[
-												styles.selectorValue,
-												!selectedProgram && styles.selectorPlaceholder,
-											]}
-											numberOfLines={1}
-										>
-											{!selectedDepartmentId
-												? "Select Department first"
-												: selectedProgram
-													? selectedProgram.name
-													: "Select Program"}
-										</Text>
-									</View>
-									<ChevronDown size={18} color={colors.textMuted} />
-								</Pressable>
-								{errors.programId?.message ? (
-									<Text style={styles.fieldErrorText}>
-										{errors.programId.message}
-									</Text>
-								) : null}
-							</View>
-
-							{/* Level Selector (Chips) */}
-							<View style={styles.selectorWrapper}>
-								<Text style={styles.selectorLabel}>
-									Level{" "}
-									{selectedProgram ? `(Max ${selectedProgram.max_level}L)` : ""}
+						{isFetchingOptions ? (
+							<View style={styles.loadingContainer}>
+								<ActivityIndicator size="large" color={colors.primary} />
+								<Text style={styles.loadingText}>
+									Loading faculty & department options...
 								</Text>
-								{!selectedProgram ? (
-									<Text style={styles.helperText}>
-										Select a program above to choose your level
-									</Text>
-								) : (
-									<View style={styles.levelChipsContainer}>
-										{availableLevels.map((lvl) => {
-											const isSelected = selectedLevel === lvl;
-											return (
-												<Pressable
-													key={lvl}
-													style={[
-														styles.levelChip,
-														isSelected && styles.selectedLevelChip,
-													]}
-													onPress={() => onSelectLevel(lvl)}
-												>
+							</View>
+						) : isOptionsError && faculties.length === 0 ? (
+							<View style={styles.errorContainer}>
+								<AlertCircle size={32} color={colors.danger} />
+								<Text style={styles.errorTitle}>
+									Unable to Load Academic Options
+								</Text>
+								<Text style={styles.errorSubtitle}>
+									{optionsErrorMessage ||
+										"Could not connect to the backend server. Please verify your network."}
+								</Text>
+								{onRetryFetchOptions && (
+									<Pressable
+										style={styles.retryButton}
+										onPress={onRetryFetchOptions}
+									>
+										<RefreshCw
+											size={16}
+											color={colors.primaryForeground}
+											style={styles.retryIcon}
+										/>
+										<Text style={styles.retryText}>Retry Connection</Text>
+									</Pressable>
+								)}
+							</View>
+						) : (
+							<View style={styles.form}>
+								{/* Section: Personal Info */}
+								<Text style={styles.sectionHeader}>Personal Information</Text>
+
+								<AuthFloat delay={60} range={8}>
+									<FormField<StudentRegisterSchema>
+										name="fullName"
+										control={control}
+										render={({ value, onChange, onBlur, error }) => (
+											<Input
+												label="Full Name"
+												placeholder="e.g. John Doe"
+												value={value}
+												onChangeText={onChange}
+												onBlur={onBlur}
+												error={error}
+												leftIcon={<User size={18} color={colors.textSubtle} />}
+												autoCapitalize="words"
+											/>
+										)}
+									/>
+								</AuthFloat>
+
+								<AuthFloat delay={130} range={8}>
+									<FormField<StudentRegisterSchema>
+										name="matricNumber"
+										control={control}
+										render={({ value, onChange, onBlur, error }) => (
+											<Input
+												label="Matric Number"
+												placeholder="e.g. FT24SLT0002"
+												value={value}
+												onChangeText={onChange}
+												onBlur={onBlur}
+												error={error}
+												leftIcon={
+													<GraduationCap size={18} color={colors.textSubtle} />
+												}
+												autoCapitalize="characters"
+											/>
+										)}
+									/>
+								</AuthFloat>
+
+								<AuthFloat delay={200} range={8}>
+									<FormField<StudentRegisterSchema>
+										name="email"
+										control={control}
+										render={({ value, onChange, onBlur, error }) => (
+											<Input
+												label="Email Address"
+												placeholder="e.g. student@nsuk.edu.ng"
+												value={value}
+												onChangeText={onChange}
+												onBlur={onBlur}
+												error={error}
+												leftIcon={<Mail size={18} color={colors.textSubtle} />}
+												keyboardType="email-address"
+												autoCapitalize="none"
+											/>
+										)}
+									/>
+								</AuthFloat>
+
+								{/* Section: Academic Details */}
+								<Text style={styles.sectionHeader}>Academic Details</Text>
+
+								{/* School Selector */}
+								{schools.length > 0 && (
+									<AuthFloat delay={270} range={6}>
+										<View style={styles.selectorWrapper}>
+											<Text style={styles.selectorLabel}>
+												School / Institute
+											</Text>
+											<Pressable
+												style={[
+													styles.selectorButton,
+													Boolean(errors.schoolId) &&
+														styles.selectorButtonError,
+												]}
+												onPress={() => setSchoolSheetVisible(true)}
+											>
+												<View style={styles.selectorLeft}>
+													<Landmark
+														size={18}
+														color={colors.textSubtle}
+														style={styles.selectorIcon}
+													/>
 													<Text
 														style={[
-															styles.levelChipText,
-															isSelected && styles.selectedLevelChipText,
+															styles.selectorValue,
+															!selectedSchool &&
+																styles.selectorPlaceholder,
 														]}
+														numberOfLines={1}
 													>
-														{lvl}L
+														{selectedSchool
+															? selectedSchool.name
+															: "Select School / Institute"}
 													</Text>
-												</Pressable>
-											);
-										})}
+												</View>
+												<ChevronDown size={18} color={colors.textMuted} />
+											</Pressable>
+											{errors.schoolId?.message ? (
+												<Text style={styles.fieldErrorText}>
+													{errors.schoolId.message}
+												</Text>
+											) : null}
+										</View>
+									</AuthFloat>
+								)}
+
+								{/* Faculty Selector */}
+								<AuthFloat delay={320} range={6}>
+									<View style={styles.selectorWrapper}>
+										<Text style={styles.selectorLabel}>Faculty</Text>
+										<Pressable
+											style={[
+												styles.selectorButton,
+												schools.length > 0 &&
+													!selectedSchoolId &&
+													styles.selectorButtonDisabled,
+												Boolean(errors.facultyId) &&
+													styles.selectorButtonError,
+											]}
+											onPress={() => {
+												if (schools.length === 0 || selectedSchoolId) {
+													setFacultySheetVisible(true);
+												}
+											}}
+											disabled={schools.length > 0 && !selectedSchoolId}
+										>
+											<View style={styles.selectorLeft}>
+												<Building2
+													size={18}
+													color={colors.textSubtle}
+													style={styles.selectorIcon}
+												/>
+												<Text
+													style={[
+														styles.selectorValue,
+														!selectedFaculty &&
+															styles.selectorPlaceholder,
+													]}
+													numberOfLines={1}
+												>
+													{schools.length > 0 && !selectedSchoolId
+														? "Select School / Institute first"
+														: selectedFaculty
+															? selectedFaculty.name
+															: "Select Faculty"}
+												</Text>
+											</View>
+											<ChevronDown size={18} color={colors.textMuted} />
+										</Pressable>
+										{errors.facultyId?.message ? (
+											<Text style={styles.fieldErrorText}>
+												{errors.facultyId.message}
+											</Text>
+										) : null}
 									</View>
-								)}
-								{errors.level?.message ? (
-									<Text style={styles.fieldErrorText}>
-										{errors.level.message}
-									</Text>
-								) : null}
-							</View>
+								</AuthFloat>
 
-							{/* Section: Security */}
-							<Text style={styles.sectionHeader}>Security</Text>
+								{/* Department Selector */}
+								<AuthFloat delay={370} range={6}>
+									<View style={styles.selectorWrapper}>
+										<Text style={styles.selectorLabel}>Department</Text>
+										<Pressable
+											style={[
+												styles.selectorButton,
+												!selectedFacultyId &&
+													styles.selectorButtonDisabled,
+												Boolean(errors.departmentId) &&
+													styles.selectorButtonError,
+											]}
+											onPress={() => {
+												if (selectedFacultyId) setDeptSheetVisible(true);
+											}}
+											disabled={!selectedFacultyId}
+										>
+											<View style={styles.selectorLeft}>
+												<Building2
+													size={18}
+													color={colors.textSubtle}
+													style={styles.selectorIcon}
+												/>
+												<Text
+													style={[
+														styles.selectorValue,
+														!selectedDept && styles.selectorPlaceholder,
+													]}
+													numberOfLines={1}
+												>
+													{!selectedFacultyId
+														? "Select Faculty first"
+														: selectedDept
+															? selectedDept.name
+															: "Select Department"}
+												</Text>
+											</View>
+											<ChevronDown size={18} color={colors.textMuted} />
+										</Pressable>
+										{errors.departmentId?.message ? (
+											<Text style={styles.fieldErrorText}>
+												{errors.departmentId.message}
+											</Text>
+										) : null}
+									</View>
+								</AuthFloat>
 
-							<FormField<StudentRegisterSchema>
-								name="password"
-								control={control}
-								render={({ value, onChange, onBlur, error }) => (
-									<Input
-										label="Password"
-										placeholder="At least 6 characters"
-										secureTextEntry={!showPassword}
-										value={value}
-										onChangeText={onChange}
-										onBlur={onBlur}
-										error={error}
-										leftIcon={<Lock size={18} color={colors.textSubtle} />}
-										rightIcon={
-											<Pressable
-												onPress={() => setShowPassword((prev) => !prev)}
-												hitSlop={8}
-											>
-												{showPassword ? (
-													<EyeOff size={18} color={colors.textMuted} />
-												) : (
-													<Eye size={18} color={colors.textMuted} />
-												)}
-											</Pressable>
-										}
-										autoCapitalize="none"
+								{/* Program Selector */}
+								<AuthFloat delay={420} range={6}>
+									<View style={styles.selectorWrapper}>
+										<Text style={styles.selectorLabel}>Program</Text>
+										<Pressable
+											style={[
+												styles.selectorButton,
+												!selectedDepartmentId &&
+													styles.selectorButtonDisabled,
+												Boolean(errors.programId) &&
+													styles.selectorButtonError,
+											]}
+											onPress={() => {
+												if (selectedDepartmentId) setProgSheetVisible(true);
+											}}
+											disabled={!selectedDepartmentId}
+										>
+											<View style={styles.selectorLeft}>
+												<BookOpen
+													size={18}
+													color={colors.textSubtle}
+													style={styles.selectorIcon}
+												/>
+												<Text
+													style={[
+														styles.selectorValue,
+														!selectedProgram && styles.selectorPlaceholder,
+													]}
+													numberOfLines={1}
+												>
+													{!selectedDepartmentId
+														? "Select Department first"
+														: selectedProgram
+															? selectedProgram.name
+															: "Select Program"}
+												</Text>
+											</View>
+											<ChevronDown size={18} color={colors.textMuted} />
+										</Pressable>
+										{errors.programId?.message ? (
+											<Text style={styles.fieldErrorText}>
+												{errors.programId.message}
+											</Text>
+										) : null}
+									</View>
+								</AuthFloat>
+
+								{/* Level Selector (Chips) */}
+								<AuthFloat delay={470} range={6}>
+									<View style={styles.selectorWrapper}>
+										<Text style={styles.selectorLabel}>
+											Level{" "}
+											{selectedProgram ? `(Max ${selectedProgram.max_level}L)` : ""}
+										</Text>
+										{!selectedProgram ? (
+											<Text style={styles.helperText}>
+												Select a program above to choose your level
+											</Text>
+										) : (
+											<View style={styles.levelChipsContainer}>
+												{availableLevels.map((lvl) => {
+													const isSelected = selectedLevel === lvl;
+													return (
+														<Pressable
+															key={lvl}
+															style={[
+																styles.levelChip,
+																isSelected && styles.selectedLevelChip,
+															]}
+															onPress={() => onSelectLevel(lvl)}
+														>
+															<Text
+																style={[
+																	styles.levelChipText,
+																	isSelected &&
+																		styles.selectedLevelChipText,
+																]}
+															>
+																{lvl}L
+															</Text>
+														</Pressable>
+													);
+												})}
+											</View>
+										)}
+										{errors.level?.message ? (
+											<Text style={styles.fieldErrorText}>
+												{errors.level.message}
+											</Text>
+										) : null}
+									</View>
+								</AuthFloat>
+
+								{/* Section: Security */}
+								<Text style={styles.sectionHeader}>Security</Text>
+
+								<AuthFloat delay={530} range={8}>
+									<FormField<StudentRegisterSchema>
+										name="password"
+										control={control}
+										render={({ value, onChange, onBlur, error }) => (
+											<Input
+												label="Password"
+												placeholder="At least 6 characters"
+												secureTextEntry={!showPassword}
+												value={value}
+												onChangeText={onChange}
+												onBlur={onBlur}
+												error={error}
+												leftIcon={<Lock size={18} color={colors.textSubtle} />}
+												rightIcon={
+													<Pressable
+														onPress={() =>
+															setShowPassword((prev) => !prev)
+														}
+														hitSlop={8}
+													>
+														{showPassword ? (
+															<EyeOff
+																size={18}
+																color={colors.textMuted}
+															/>
+														) : (
+															<Eye
+																size={18}
+																color={colors.textMuted}
+															/>
+														)}
+													</Pressable>
+												}
+												autoCapitalize="none"
+											/>
+										)}
 									/>
-								)}
-							/>
+								</AuthFloat>
 
-							<FormField<StudentRegisterSchema>
-								name="confirmPassword"
-								control={control}
-								render={({ value, onChange, onBlur, error }) => (
-									<Input
-										label="Confirm Password"
-										placeholder="Re-enter password"
-										secureTextEntry={!showConfirmPassword}
-										value={value}
-										onChangeText={onChange}
-										onBlur={onBlur}
-										error={error}
-										leftIcon={<Lock size={18} color={colors.textSubtle} />}
-										rightIcon={
-											<Pressable
-												onPress={() => setShowConfirmPassword((prev) => !prev)}
-												hitSlop={8}
-											>
-												{showConfirmPassword ? (
-													<EyeOff size={18} color={colors.textMuted} />
-												) : (
-													<Eye size={18} color={colors.textMuted} />
-												)}
-											</Pressable>
-										}
-										autoCapitalize="none"
+								<AuthFloat delay={600} range={8}>
+									<FormField<StudentRegisterSchema>
+										name="confirmPassword"
+										control={control}
+										render={({ value, onChange, onBlur, error }) => (
+											<Input
+												label="Confirm Password"
+												placeholder="Re-enter password"
+												secureTextEntry={!showConfirmPassword}
+												value={value}
+												onChangeText={onChange}
+												onBlur={onBlur}
+												error={error}
+												leftIcon={<Lock size={18} color={colors.textSubtle} />}
+												rightIcon={
+													<Pressable
+														onPress={() =>
+															setShowConfirmPassword((prev) => !prev)
+														}
+														hitSlop={8}
+													>
+														{showConfirmPassword ? (
+															<EyeOff
+																size={18}
+																color={colors.textMuted}
+															/>
+														) : (
+															<Eye
+																size={18}
+																color={colors.textMuted}
+															/>
+														)}
+													</Pressable>
+												}
+												autoCapitalize="none"
+											/>
+										)}
 									/>
-								)}
-							/>
+								</AuthFloat>
 
-							{/* Submit Button */}
-							<View style={styles.submitContainer}>
-								<Button
-									variant="primary"
-									size="lg"
-									isLoading={isLoading}
-									onPress={onSubmit}
-								>
-									Create Account
-								</Button>
+								{/* Submit Button */}
+								<View style={styles.submitContainer}>
+									<AuthFloat delay={670} range={6}>
+										<Button
+											variant="primary"
+											size="lg"
+											isLoading={isLoading}
+											onPress={onSubmit}
+										>
+											Create Account
+										</Button>
+									</AuthFloat>
+								</View>
 							</View>
+						)}
+
+						{/* Footer */}
+						<View style={styles.footer}>
+							<Text style={styles.footerText}>Already have an account? </Text>
+							<Pressable onPress={onNavigateBack} hitSlop={8}>
+								<Text style={styles.signInLink}>Sign in</Text>
+							</Pressable>
 						</View>
-					)}
-
-					{/* Footer */}
-					<View style={styles.footer}>
-						<Text style={styles.footerText}>Already have an account? </Text>
-						<Pressable onPress={onNavigateBack} hitSlop={8}>
-							<Text style={styles.signInLink}>Sign in</Text>
-						</Pressable>
-					</View>
-				</View>
-			</ScrollView>
+					</ScrollView>
+			</AuthBottomSheet>
 
 			{/* Hierarchy Selector Bottom Sheets */}
 			<SelectOptionBottomSheet
@@ -641,14 +690,17 @@ export const StudentRegisterScreen: React.FC<StudentRegisterScreenProps> = ({
 				selectedId={selectedProgramId}
 				onSelect={(item) => onSelectProgram(item.id)}
 			/>
-		</KeyboardAvoidingView>
+		</View>
 	);
 };
 
 const styles = StyleSheet.create({
-	keyboardContainer: {
+	root: {
 		flex: 1,
-		backgroundColor: colors.background,
+		backgroundColor: colors.primary,
+	},
+	scroll: {
+		flexShrink: 1,
 	},
 	scrollContent: {
 		flexGrow: 1,
@@ -719,7 +771,7 @@ const styles = StyleSheet.create({
 		marginBottom: 24,
 	},
 	title: {
-		fontSize: 26,
+		fontSize: 20,
 		fontWeight: "700",
 		color: colors.textMain,
 		marginBottom: 6,

@@ -189,8 +189,7 @@ export const SessionDetailScreen: React.FC<SessionDetailScreenProps> = ({
 	const isClassRep = Boolean(user?.isClassRep);
 	const isLecturer = user?.role === "lecturer";
 
-	const { session, isLoading, isError } =
-		useSessionDetail(sessionId);
+	const { session, isLoading, isError } = useSessionDetail(sessionId);
 	const { reports } = useReports();
 	const submitReportMutation = useSubmitReport();
 	const respondReportMutation = useRespondReport();
@@ -668,8 +667,6 @@ const styles = StyleSheet.create({
 	backBtn: {
 		width: 36,
 		height: 36,
-		borderRadius: 10,
-		backgroundColor: colors.surfaceRaised,
 		alignItems: "center",
 		justifyContent: "center",
 	},

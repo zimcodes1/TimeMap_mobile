@@ -162,6 +162,8 @@ export interface UserProfile {
   email: string;
   role: UserRole;
   isClassRep: boolean;
+  isExamOfficer?: boolean;
+  isDualRoleAdmin?: boolean;
   department: string;
   program?: string;
   level?: string;             // e.g. "300L" — students only
