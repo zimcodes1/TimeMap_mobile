@@ -86,7 +86,6 @@ const styles = StyleSheet.create({
 		width: 38,
 		height: 38,
 		borderRadius: 50,
-		backgroundColor: colors.surfaceRaised,
 		alignItems: "center",
 		justifyContent: "center",
 		flexShrink: 0,

@@ -62,28 +62,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 				showsVerticalScrollIndicator={false}
 			>
 				<View style={styles.container}>
-					{/* Top Back Navigation if handler provided */}
-					{onNavigateBack && (
-						<Pressable
-							style={styles.backButton}
-							onPress={onNavigateBack}
-							hitSlop={12}
-						>
-							<ArrowLeft size={20} color={colors.textMain} />
-							<Text style={styles.backText}>Back</Text>
-						</Pressable>
-					)}
-
-					{/* Top Brand Logo & App Name */}
-					<View style={styles.brandRow}>
-						<Image
-							source={require("../../../assets/images/logo.png")}
-							style={styles.logo}
-							resizeMode="contain"
-						/>
-						<Text style={styles.brandName}>NSUK TimeMap</Text>
-					</View>
-
 					{/* Header */}
 					<View style={styles.header}>
 						<Text style={styles.title}>Welcome back</Text>
@@ -304,7 +282,7 @@ const styles = StyleSheet.create({
 		marginBottom: 20,
 	},
 	title: {
-		fontSize: 26,
+		fontSize: 20,
 		fontWeight: "700",
 		color: colors.textMain,
 		marginBottom: 4,
@@ -377,6 +355,6 @@ const styles = StyleSheet.create({
 	},
 	contactText: {
 		color: colors.primary,
-		fontWeight: "600",
+		fontSize: 13,
 	},
 });

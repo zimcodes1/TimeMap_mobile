@@ -2,13 +2,12 @@ import React, { useEffect, useRef } from "react";
 import {
 	View,
 	StyleSheet,
-	Image,
 	Animated,
 	Easing,
 	useWindowDimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ArrowRight, Zap, Calendar, Bell } from "lucide-react-native";
+import { Zap, Calendar, Bell } from "lucide-react-native";
 import { colors } from "@/theme/colors";
 import { Text } from "@/components/common/Text";
 import { Button } from "@/components/ui/Button";
@@ -32,14 +31,14 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
 		Animated.parallel([
 			Animated.timing(opacityAnim, {
 				toValue: 1,
-				duration: 700,
+				duration: 400,
 				easing: Easing.out(Easing.cubic),
 				useNativeDriver: true,
 			}),
-			Animated.spring(slideAnim, {
+			Animated.timing(slideAnim, {
 				toValue: 0,
-				friction: 8,
-				tension: 40,
+				duration: 600,
+				easing: Easing.out(Easing.elastic(1)),
 				useNativeDriver: true,
 			}),
 		]).start();
@@ -64,11 +63,6 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
 					>
 						{/* Brand Row */}
 						<View style={styles.brandRow}>
-							<Image
-								source={require("../../../assets/images/logo.png")}
-								style={styles.logo}
-								resizeMode="contain"
-							/>
 							<View style={styles.brandBadge}>
 								<Text style={styles.brandBadgeText}>NSUK TimeMap</Text>
 							</View>
@@ -104,21 +98,12 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
 								variant="primary"
 								size="md"
 								onPress={onLoginPress}
-								style={{ borderRadius: 16 }}
-								rightIcon={
-									<ArrowRight size={18} color={colors.primaryForeground} />
-								}
+								style={{ borderRadius: 16, backgroundColor: "#fff" }}
 							>
-								Get Started
+								<Text variant="caption" style={{ color: "#000" }}>
+									Get Started
+								</Text>
 							</Button>
-						</View>
-
-						{/* Secondary Footer */}
-						<View style={styles.footer}>
-							<Text style={styles.footerText}>
-								Need help accessing your account?{" "}
-								<Text style={styles.footerLink}>Contact Admin</Text>
-							</Text>
 						</View>
 					</Animated.View>
 				</View>
@@ -144,7 +129,6 @@ const styles = StyleSheet.create({
 		backgroundColor: colors.surface,
 		borderRadius: 28,
 		borderWidth: 0.5,
-		borderColor: colors.borderStrong,
 		paddingHorizontal: 22,
 		paddingTop: 12,
 		paddingBottom: 24,
@@ -186,11 +170,11 @@ const styles = StyleSheet.create({
 	brandBadgeText: {
 		fontSize: 12,
 		fontWeight: "700",
-		color: colors.primary,
+		color: "#fff",
 		letterSpacing: 0.6,
 	},
 	title: {
-		fontSize: 26,
+		fontSize: 20,
 		fontWeight: "700",
 		color: colors.textMain,
 		lineHeight: 32,
@@ -198,7 +182,7 @@ const styles = StyleSheet.create({
 		marginTop: 10,
 	},
 	titleSmall: {
-		fontSize: 22,
+		fontSize: 18,
 		lineHeight: 28,
 	},
 	subtitle: {

@@ -719,7 +719,7 @@ const styles = StyleSheet.create({
 		marginBottom: 24,
 	},
 	title: {
-		fontSize: 26,
+		fontSize: 20,
 		fontWeight: "700",
 		color: colors.textMain,
 		marginBottom: 6,

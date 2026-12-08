@@ -279,7 +279,7 @@ const styles = StyleSheet.create({
 	card: {
 		backgroundColor: colors.surface,
 		borderRadius: 16,
-		borderWidth: 1,
+		borderWidth: 0.1,
 		borderColor: colors.border,
 		marginBottom: 12,
 		overflow: "hidden",

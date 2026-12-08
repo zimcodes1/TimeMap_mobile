@@ -137,9 +137,7 @@ export default function TabsLayout() {
 
 const styles = StyleSheet.create({
   tabBar: {
-    backgroundColor: colors.surface,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
+    backgroundColor: colors.background,
     height: 62,
     paddingBottom: 10,
     paddingTop: 8,
