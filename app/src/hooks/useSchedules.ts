@@ -56,11 +56,13 @@ export function useAllSchedules(params: GetSessionsParams = {}) {
         (!isStudentUser || hasExamsInCache)
       );
 
-      // If cache is fresh and no explicit filter override is requested, serve from SQLite instantly
-      if (isFresh && cachedSessions && Object.keys(params).length === 0) {
+      // If cache is fresh, serve from SQLite instantly (filter in-memory if params given)
+      if (isFresh && cachedSessions) {
         setIsOffline(false);
         syncUpcomingSessionReminders(cachedSessions);
-        return cachedSessions;
+        return Object.keys(params).length > 0
+          ? filterLocalSessions(cachedSessions, params)
+          : cachedSessions;
       }
 
       // 2. Otherwise fetch live data from backend
@@ -82,6 +84,7 @@ export function useAllSchedules(params: GetSessionsParams = {}) {
         }
 
         if (Object.keys(params).length === 0 || (params.startDate && params.endDate)) {
+          // Always save the full unfiltered live data so the cache stays complete
           await localDB.saveSessions(liveSessions);
           syncUpcomingSessionReminders(liveSessions);
         }
