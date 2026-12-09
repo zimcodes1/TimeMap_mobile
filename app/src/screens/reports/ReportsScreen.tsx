@@ -138,7 +138,9 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
 
 	const toReportSessions = useMemo(
 		() =>
-			allSessions.filter((s) => isSessionReportWindowOpen(s) && !s.reportId),
+			allSessions.filter(
+				(s) => !s.isExam && isSessionReportWindowOpen(s) && !s.reportId,
+			),
 		[allSessions],
 	);
 

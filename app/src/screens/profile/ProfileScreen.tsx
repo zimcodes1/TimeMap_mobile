@@ -260,10 +260,7 @@ const styles = StyleSheet.create({
 		paddingHorizontal: 4,
 	},
 	sectionCard: {
-		backgroundColor: colors.surface,
 		borderRadius: 20,
-		borderWidth: 1,
-		borderColor: colors.border,
 		overflow: "hidden",
 	},
 	repPill: {
