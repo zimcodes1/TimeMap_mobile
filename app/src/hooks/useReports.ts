@@ -54,7 +54,7 @@ export function useToReportCount(): number {
 
   return useMemo(() => {
     if (!isClassRep || !allSessions || allSessions.length === 0) return 0;
-    return allSessions.filter((s) => isSessionReportWindowOpen(s) && !s.reportId).length;
+    return allSessions.filter((s) => !s.isExam && isSessionReportWindowOpen(s) && !s.reportId).length;
   }, [isClassRep, allSessions]);
 }
 
@@ -68,7 +68,7 @@ export function useReportsBadgeCount(): number {
   return useMemo(() => {
     if (isClassRep) {
       if (!allSessions || allSessions.length === 0) return 0;
-      return allSessions.filter((s) => isSessionReportWindowOpen(s) && !s.reportId).length;
+      return allSessions.filter((s) => !s.isExam && isSessionReportWindowOpen(s) && !s.reportId).length;
     }
     if (isLecturer) {
       if (!reports || reports.length === 0) return 0;

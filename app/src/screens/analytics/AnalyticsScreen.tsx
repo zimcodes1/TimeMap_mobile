@@ -1,10 +1,12 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useRef, useEffect } from "react";
 import {
 	View,
 	StyleSheet,
 	ScrollView,
 	RefreshControl,
 	Pressable,
+	Animated,
+	Easing,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
@@ -32,6 +34,160 @@ const PRESETS: { id: DatePreset; label: string }[] = [
 	{ id: "all", label: "All Time" },
 ];
 
+// ─── Reusable float-in hook ───────────────────────────────────────────────────
+
+function useFloatIn(delay: number = 0) {
+	const anim = useRef(new Animated.Value(0)).current;
+	useEffect(() => {
+		Animated.timing(anim, {
+			toValue: 1,
+			duration: 420,
+			delay,
+			easing: Easing.out(Easing.cubic),
+			useNativeDriver: true,
+		}).start();
+	}, [anim, delay]);
+	return anim;
+}
+
+// ─── Metric card ─────────────────────────────────────────────────────────────
+
+interface MetricCardProps {
+	icon: React.ReactNode;
+	iconColor: string;
+	value: number;
+	label: string;
+	delay: number;
+}
+
+const MetricCard: React.FC<MetricCardProps> = ({
+	icon,
+	iconColor,
+	value,
+	label,
+	delay,
+}) => {
+	const anim = useFloatIn(delay);
+	return (
+		<Animated.View
+			style={[
+				styles.metricCard,
+				{
+					opacity: anim,
+					transform: [
+						{
+							translateY: anim.interpolate({
+								inputRange: [0, 1],
+								outputRange: [18, 0],
+							}),
+						},
+					],
+				},
+			]}
+		>
+			{/* Large decorative icon overflowing top-right */}
+			<View style={styles.metricIconDecor} pointerEvents="none">
+				{React.cloneElement(icon as React.ReactElement, {
+					size: 64,
+					color: iconColor,
+				})}
+			</View>
+			<Text style={styles.metricValue}>{value}</Text>
+			<Text style={styles.metricLabel}>{label}</Text>
+		</Animated.View>
+	);
+};
+
+// ─── Course breakdown card ────────────────────────────────────────────────────
+
+interface CourseCardProps {
+	item: {
+		courseId: string;
+		courseCode: string;
+		courseTitle: string;
+		holdRatePercentage: number;
+		heldCount: number;
+		notHeldCount: number;
+		cancelledCount: number;
+		totalSessions: number;
+	};
+	isSelected: boolean;
+	onPress: () => void;
+	delay: number;
+}
+
+const CourseBreakdownCard: React.FC<CourseCardProps> = ({
+	item,
+	isSelected,
+	onPress,
+	delay,
+}) => {
+	const anim = useFloatIn(delay);
+	const rate = Math.round(item.holdRatePercentage);
+	return (
+		<Animated.View
+			style={{
+				opacity: anim,
+				transform: [
+					{
+						translateY: anim.interpolate({
+							inputRange: [0, 1],
+							outputRange: [20, 0],
+						}),
+					},
+				],
+			}}
+		>
+			<Pressable onPress={onPress}>
+				<Card
+					variant={isSelected ? "raised" : "flat"}
+					style={[styles.courseCard, isSelected && styles.courseCardActive]}
+				>
+					<View style={styles.courseHeader}>
+						<View>
+							<Text style={styles.courseCode}>{item.courseCode}</Text>
+							<Text style={styles.courseTitle}>{item.courseTitle}</Text>
+						</View>
+						<Badge
+							style={{ position: "absolute", right: 0 }}
+							variant={rate >= 80 ? "primary" : rate >= 50 ? "warning" : "danger"}
+						>
+							{rate}% Hold Rate
+						</Badge>
+					</View>
+
+					<View style={styles.progressBarBg}>
+						<View
+							style={[
+								styles.progressBarFill,
+								{
+									width: `${rate}%`,
+									backgroundColor:
+										rate >= 80
+											? colors.primary
+											: rate >= 50
+											? colors.warning
+											: colors.danger,
+								},
+							]}
+						/>
+					</View>
+
+					<View style={styles.courseFooter}>
+						<Text style={styles.courseFooterText}>
+							{item.heldCount} held · {item.notHeldCount} missed ·{" "}
+							{item.cancelledCount} cancelled
+						</Text>
+						<Text style={styles.courseTotalText}>{item.totalSessions} total</Text>
+					</View>
+				</Card>
+			</Pressable>
+		</Animated.View>
+	);
+};
+
+// ─── Screen ───────────────────────────────────────────────────────────────────
+
 export const AnalyticsScreen: React.FC = () => {
 	const { user } = useAuth();
 	const isClassRep = Boolean(user?.isClassRep);
@@ -42,7 +198,6 @@ export const AnalyticsScreen: React.FC = () => {
 		undefined,
 	);
 
-	// Compute date params based on preset
 	const dateParams = useMemo(() => {
 		const end = new Date();
 		const start = new Date();
@@ -90,8 +245,8 @@ export const AnalyticsScreen: React.FC = () => {
 							{role === "lecturer"
 								? "Lecturer Performance"
 								: isClassRep
-									? "Class Hold Rate Overview"
-									: "Lecture Analytics"}
+								? "Class Hold Rate Overview"
+								: "Lecture Analytics"}
 						</Text>
 					</View>
 					{isOffline ? (
@@ -167,8 +322,8 @@ export const AnalyticsScreen: React.FC = () => {
 									<View style={styles.heroTextWrapper}>
 										<Text style={styles.heroLabel}>Overall Hold Rate</Text>
 										<Text style={styles.heroSub}>
-											{summary?.heldCount ?? 0} of {summary?.totalSessions ?? 0}{" "}
-											sessions held
+											{summary?.heldCount ?? 0} of{" "}
+											{summary?.totalSessions ?? 0} sessions held
 										</Text>
 									</View>
 								</View>
@@ -176,60 +331,34 @@ export const AnalyticsScreen: React.FC = () => {
 
 							{/* 4 Metrics Grid */}
 							<View style={styles.metricsGrid}>
-								<View style={styles.metricCard}>
-									<View style={styles.metricIconWrapper}>
-										<Calendar size={16} color={colors.info} />
-									</View>
-									<Text style={styles.metricValue}>
-										{summary?.totalSessions ?? 0}
-									</Text>
-									<Text style={styles.metricLabel}>Total Sessions</Text>
-								</View>
-
-								<View style={styles.metricCard}>
-									<View
-										style={[
-											styles.metricIconWrapper,
-											{ backgroundColor: "rgba(16,185,129,0.12)" },
-										]}
-									>
-										<CheckCircle2 size={16} color={colors.primary} />
-									</View>
-									<Text style={styles.metricValue}>
-										{summary?.heldCount ?? 0}
-									</Text>
-									<Text style={styles.metricLabel}>Held</Text>
-								</View>
-
-								<View style={styles.metricCard}>
-									<View
-										style={[
-											styles.metricIconWrapper,
-											{ backgroundColor: "rgba(239,68,68,0.12)" },
-										]}
-									>
-										<XCircle size={16} color={colors.danger} />
-									</View>
-									<Text style={styles.metricValue}>
-										{summary?.notHeldCount ?? 0}
-									</Text>
-									<Text style={styles.metricLabel}>Not Held</Text>
-								</View>
-
-								<View style={styles.metricCard}>
-									<View
-										style={[
-											styles.metricIconWrapper,
-											{ backgroundColor: "rgba(245,158,11,0.12)" },
-										]}
-									>
-										<AlertTriangle size={16} color={colors.warning} />
-									</View>
-									<Text style={styles.metricValue}>
-										{summary?.cancelledCount ?? 0}
-									</Text>
-									<Text style={styles.metricLabel}>Cancelled</Text>
-								</View>
+								<MetricCard
+									icon={<Calendar size={64} color={colors.info} />}
+									iconColor={colors.info}
+									value={summary?.totalSessions ?? 0}
+									label="Total Sessions"
+									delay={60}
+								/>
+								<MetricCard
+									icon={<CheckCircle2 size={64} color={colors.primary} />}
+									iconColor={colors.primary}
+									value={summary?.heldCount ?? 0}
+									label="Held"
+									delay={120}
+								/>
+								<MetricCard
+									icon={<XCircle size={64} color={colors.danger} />}
+									iconColor={colors.danger}
+									value={summary?.notHeldCount ?? 0}
+									label="Not Held"
+									delay={180}
+								/>
+								<MetricCard
+									icon={<AlertTriangle size={64} color={colors.warning} />}
+									iconColor={colors.warning}
+									value={summary?.cancelledCount ?? 0}
+									label="Cancelled"
+									delay={240}
+								/>
 							</View>
 
 							{/* Course breakdown section */}
@@ -249,79 +378,21 @@ export const AnalyticsScreen: React.FC = () => {
 									</Text>
 								</Card>
 							) : (
-								courseBreakdown.map((item) => {
-									const isSelected = selectedCourseId === item.courseId;
-									const rate = Math.round(item.holdRatePercentage);
-									return (
-										<Pressable
-											key={item.courseId}
-											onPress={() =>
-												setSelectedCourseId(
-													isSelected ? undefined : item.courseId,
-												)
-											}
-										>
-											<Card
-												variant={isSelected ? "raised" : "flat"}
-												style={[
-													styles.courseCard,
-													isSelected && styles.courseCardActive,
-												]}
-											>
-												<View style={styles.courseHeader}>
-													<View>
-														<Text style={styles.courseCode}>
-															{item.courseCode}
-														</Text>
-														<Text style={styles.courseTitle}>
-															{item.courseTitle}
-														</Text>
-													</View>
-													<Badge
-														style={{ position: "absolute", right: 0 }}
-														variant={
-															rate >= 80
-																? "primary"
-																: rate >= 50
-																	? "warning"
-																	: "danger"
-														}
-													>
-														{rate}% Hold Rate
-													</Badge>
-												</View>
-
-												{/* Animated progress bar */}
-												<View style={styles.progressBarBg}>
-													<View
-														style={[
-															styles.progressBarFill,
-															{
-																width: `${rate}%`,
-																backgroundColor:
-																	rate >= 80
-																		? colors.primary
-																		: rate >= 50
-																			? colors.warning
-																			: colors.danger,
-															},
-														]}
-													/>
-												</View>
-
-												<View style={styles.courseFooter}>
-													<Text style={styles.courseFooterText}>
-														{item.heldCount} held · {item.notHeldCount} missed ·{" "}
-														{item.cancelledCount} cancelled
-													</Text>
-													<Text style={styles.courseTotalText}>
-														{item.totalSessions} total
-													</Text>
-												</View>
-											</Card>
-										</Pressable>
-									);
-								})
+								courseBreakdown.map((item, index) => (
+									<CourseBreakdownCard
+										key={item.courseId}
+										item={item}
+										isSelected={selectedCourseId === item.courseId}
+										onPress={() =>
+											setSelectedCourseId(
+												selectedCourseId === item.courseId
+													? undefined
+													: item.courseId,
+											)
+										}
+										delay={300 + index * 60}
+									/>
+								))
 							)}
 						</>
 					)}
@@ -392,15 +463,12 @@ const styles = StyleSheet.create({
 		paddingVertical: 8,
 		borderRadius: 20,
 		backgroundColor: colors.surface,
-		borderWidth: 1,
-		borderColor: colors.border,
 		alignItems: "center",
 		justifyContent: "center",
 		minHeight: 36,
 	},
 	presetChipActive: {
 		backgroundColor: "rgba(16,185,129,0.12)",
-		borderColor: colors.primary,
 	},
 	presetChipPressed: {
 		opacity: 0.8,
@@ -461,21 +529,22 @@ const styles = StyleSheet.create({
 		borderColor: colors.border,
 		padding: 14,
 		alignItems: "flex-start",
+		overflow: "hidden",
+		minHeight: 100,
 	},
-	metricIconWrapper: {
-		width: 32,
-		height: 32,
-		borderRadius: 10,
-		backgroundColor: colors.surfaceRaised,
-		alignItems: "center",
-		justifyContent: "center",
-		marginBottom: 8,
+	// Large decorative icon: absolute, top-right, overflowing, low opacity
+	metricIconDecor: {
+		position: "absolute",
+		top: -10,
+		right: -10,
+		opacity: 0.08,
 	},
 	metricValue: {
-		fontSize: 20,
+		fontSize: 26,
 		fontWeight: "800",
 		color: colors.textMain,
-		marginBottom: 2,
+		marginBottom: 4,
+		marginTop: 16,
 	},
 	metricLabel: {
 		fontSize: 12,

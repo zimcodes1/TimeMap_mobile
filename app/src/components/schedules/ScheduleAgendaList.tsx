@@ -1,5 +1,5 @@
-import React from "react";
-import { View, StyleSheet, RefreshControl, ScrollView } from "react-native";
+import React, { useRef, useEffect } from "react";
+import { View, StyleSheet, RefreshControl, ScrollView, Animated, Easing } from "react-native";
 import { colors } from "@/theme/colors";
 import { Text } from "@/components/common/Text";
 import { Session } from "@/types";
@@ -62,6 +62,55 @@ export interface ScheduleAgendaListProps {
 	onSessionMorePress?: (session: Session) => void;
 	emptyMessage?: string;
 }
+
+// ─── Animated session card ─────────────────────────────────────────────────────────
+
+interface AnimatedSessionCardProps {
+	session: Session;
+	delay: number;
+	onPress?: () => void;
+	onMorePress?: () => void;
+	isHighlighted?: boolean;
+}
+
+const AnimatedSessionCard: React.FC<AnimatedSessionCardProps> = ({
+	session,
+	delay,
+	onPress,
+	onMorePress,
+	isHighlighted,
+}) => {
+	const anim = useRef(new Animated.Value(0)).current;
+	useEffect(() => {
+		Animated.timing(anim, {
+			toValue: 1,
+			duration: 380,
+			delay,
+			easing: Easing.out(Easing.cubic),
+			useNativeDriver: true,
+		}).start();
+	}, [anim, delay]);
+	return (
+		<Animated.View
+			style={{
+				opacity: anim,
+				transform: [{
+					translateY: anim.interpolate({
+						inputRange: [0, 1],
+						outputRange: [16, 0],
+					}),
+				}],
+			}}
+		>
+			<SessionCard
+				session={session}
+				onPress={onPress}
+				onMorePress={onMorePress}
+				isHighlighted={isHighlighted}
+			/>
+		</Animated.View>
+	);
+};
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
@@ -157,34 +206,41 @@ export const ScheduleAgendaList: React.FC<ScheduleAgendaListProps> = ({
 			}
 			contentContainerStyle={styles.scrollContent}
 		>
-			{dateKeys.map((dateKey) => (
-				<View key={dateKey} style={styles.group}>
-					{/* Date heading */}
-					<View style={styles.dateHeading}>
-						<View style={styles.dateLine} />
-						<Text style={styles.dateLabel}>{formatDateHeading(dateKey)}</Text>
-						<View style={styles.dateLine} />
-					</View>
+			{(() => {
+				let globalIndex = 0;
+				return dateKeys.map((dateKey) => (
+					<View key={dateKey} style={styles.group}>
+						{/* Date heading */}
+						<View style={styles.dateHeading}>
+							<View style={styles.dateLine} />
+							<Text style={styles.dateLabel}>{formatDateHeading(dateKey)}</Text>
+							<View style={styles.dateLine} />
+						</View>
 
-					{/* Session cards */}
-					{grouped[dateKey].map((session) => (
-						<SessionCard
-							key={session.id}
-							session={session}
-							onPress={() => onSessionPress?.(session)}
-							onMorePress={
-								onSessionMorePress
-									? () => onSessionMorePress(session)
-									: undefined
-							}
-							isHighlighted={
-								session.status === "scheduled" &&
-								session.date === new Date().toISOString().split("T")[0]
-							}
-						/>
-					))}
-				</View>
-			))}
+						{/* Session cards */}
+						{grouped[dateKey].map((session) => {
+							const delay = Math.min(globalIndex++ * 60, 360);
+							return (
+								<AnimatedSessionCard
+									key={session.id}
+									session={session}
+									delay={delay}
+									onPress={() => onSessionPress?.(session)}
+									onMorePress={
+										onSessionMorePress
+											? () => onSessionMorePress(session)
+											: undefined
+									}
+									isHighlighted={
+										session.status === "scheduled" &&
+										session.date === new Date().toISOString().split("T")[0]
+									}
+								/>
+							);
+						})}
+					</View>
+				));
+			})()}
 		</ScrollView>
 	);
 };

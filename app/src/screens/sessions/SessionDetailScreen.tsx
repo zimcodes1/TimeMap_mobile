@@ -494,7 +494,7 @@ export const SessionDetailScreen: React.FC<SessionDetailScreenProps> = ({
 							</View>
 							<Text style={styles.infoLabel}>Time</Text>
 							<Text style={styles.infoValue}>
-								{session.startTime} – {session.endTime}
+								{session.startTime} - {session.endTime}
 							</Text>
 							<Text style={styles.infoSub}>{session.date}</Text>
 						</View>
